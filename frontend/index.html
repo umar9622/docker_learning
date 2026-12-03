@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple CRUD + Redis</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 520px;
+      margin: 50px auto;
+    }
+
+    input {
+      padding: 8px;
+      width: 68%;
+    }
+
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 20px;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+      gap: 8px;
+    }
+
+    .item-text {
+      flex: 1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>Simple CRUD (Redis Image)</h2>
+  <div>
+    <input id="itemInput" type="text" placeholder="Add new item..." />
+    <button onclick="createItem()">Add</button>
+  </div>
+
+  <ul id="itemList"></ul>
+
+  <script>
+    const API = "http://localhost:3000/api/items";
+
+    async function loadItems() {
+      const res = await fetch(API);
+      const items = await res.json();
+      const list = document.getElementById("itemList");
+
+      list.innerHTML = items.map(item => `
+        <li>
+          <span class="item-text" id="text-${item.id}">${escapeHtml(item.text)}</span>
+          <div class="actions">
+            <button onclick="editItem('${item.id}')">Edit</button>
+            <button onclick="deleteItem('${item.id}')">Delete</button>
+          </div>
+        </li>
+      `).join("");
+    }
+
+    async function createItem() {
+      const input = document.getElementById("itemInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      await fetch(API, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text})
+      });
+
+      input.value = "";
+      loadItems();
+    }
+
+    async function editItem(id) {
+      const currentText = document.getElementById(`text-${id}`).textContent;
+      const newText = prompt("Edit item:", currentText);
+      if (newText === null || !newText.trim()) return;
+
+      await fetch(`${API}/${id}`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({text: newText.trim()})
+      });
+
+      loadItems();
+    }
+
+    async function deleteItem(id) {
+      await fetch(`${API}/${id}`, {method: "DELETE"});
+      loadItems();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    loadItems();
+  </script>
+</body>
+
+</html>
